@@ -1,3 +1,4 @@
+import { MultiSelect } from '../components/ui/Select'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, XAxis, YAxis } from 'recharts'
@@ -55,10 +56,9 @@ export default function Explorer() {
       <PageHeader title="Data Explorer" description="Filter, aggregate and compare station observations. Aggregations run in MongoDB over every ingested daily record." />
       <div className="card mb-5 grid grid-cols-1 gap-3 p-4 md:grid-cols-2 xl:grid-cols-5">
         <div className="xl:col-span-2">
-          <Field label="Stations (Ctrl/Cmd-click for several)" htmlFor="ex-st">
-            <select id="ex-st" multiple value={sel} onChange={(e) => { setIds([...e.target.selectedOptions].map((o) => o.value)); setPage(1) }} className="input h-24 py-1">
-              {real.map((s) => <option key={s.station_id} value={s.station_id}>{s.station_name} · {s.country}</option>)}
-            </select>
+          <Field label="Stations" htmlFor="ex-st">
+            <MultiSelect id="ex-st" label="Stations" placeholder="All stations" value={sel} onChange={(v) => { setIds(v); setPage(1) }}
+              options={real.map((s) => ({ value: s.station_id, label: `${s.station_name} · ${s.country}` }))} />
           </Field>
         </div>
         <Field label="From" htmlFor="ex-from"><Input id="ex-from" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>

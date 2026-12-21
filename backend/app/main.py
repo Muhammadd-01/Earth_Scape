@@ -80,8 +80,13 @@ async def lifespan(app: FastAPI):
     await dbmod.disconnect()
 
 
+_s = get_settings()
+# Interactive docs reveal every route and schema, so they are off in production unless explicitly enabled.
+_docs = _s.api_docs_enabled if _s.api_docs_enabled is not None else _s.environment != "production"
 app = FastAPI(title="EarthScape Climate Agency API", version="1.0.0", lifespan=lifespan,
-              description="Climate intelligence platform: ingestion, HDFS storage, Hadoop MapReduce, Kafka streaming, ML.")
+              description="Climate intelligence platform: ingestion, HDFS storage, Hadoop MapReduce, Kafka streaming, ML.",
+              docs_url="/docs" if _docs else None, redoc_url="/redoc" if _docs else None,
+              openapi_url="/openapi.json" if _docs else None)
 app.add_middleware(AppMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_credentials=True,
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])

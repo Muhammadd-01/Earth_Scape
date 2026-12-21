@@ -12,6 +12,7 @@ export interface User {
   last_login_at?: string | null
   preferences: { theme?: 'dark' | 'light'; notifications?: { in_app?: boolean; min_severity?: string; muted_categories?: string[] }; sidebar_collapsed?: boolean }
   permissions: string[]
+  session_idle_minutes?: number
 }
 
 export interface Paged<T> { items: T[]; total: number; page?: number; page_size?: number }

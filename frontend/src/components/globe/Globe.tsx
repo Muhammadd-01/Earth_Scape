@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { geoDistance, geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from 'd3-geo'
+import { geoDistance, geoOrthographic, geoPath, type GeoPermissibleObjects } from 'd3-geo'
+import { buildEarthTexture, renderEarth, sphereGrid, type EarthTexture, type SphereGrid } from './earthRender'
 import { feature } from 'topojson-client'
 import type { Topology } from 'topojson-specification'
 import landTopo from 'world-atlas/land-110m.json'
@@ -29,10 +30,26 @@ interface Props {
 }
 
 const LAND = feature(landTopo as unknown as Topology, (landTopo as any).objects.land) as GeoPermissibleObjects
-const GRATICULE = geoGraticule10()
 const DEFAULT_RANGE: [number, number] = [-5, 30]
 const AUTO_SPEED = 4 // degrees of longitude per second
+// The world texture is built once per page (about 100 ms) and shared by every globe.
+let TEXTURE: EarthTexture | null | undefined
+const earthTexture = () => (TEXTURE === undefined ? (TEXTURE = buildEarthTexture(LAND)) : TEXTURE)
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// ---- Realistic rendering helpers ---------------------------------------------------------------
+/** Sub-solar point (where the sun is overhead) for a UTC time, using NOAA's solar-position approximations
+ *  (declination and equation of time, accurate to a fraction of a degree). Drives the real day/night line. */
+export function subsolarPoint(d = new Date()): [number, number] {
+  const doy = (d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5
+  const g = (2 * Math.PI / 365) * (doy - 1 + (d.getUTCHours() - 12) / 24)
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g)
+    + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g)
+  const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g))
+  const utcMin = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60
+  const lon = -(utcMin + eqt - 720) / 4
+  return [((lon + 540) % 360) - 180, (decl * 180) / Math.PI]
+}
 
 function cssVar(name: string, fallback: string) {
   if (typeof window === 'undefined') return fallback
@@ -49,7 +66,8 @@ export default function Globe({ points = [], selectedId = null, onSelect, autoRo
 
   // Mutable animation state kept outside React to render at 60 fps without re-rendering.
   const st = useRef({ rot: [-20, -18, 0] as [number, number, number], vel: [0, 0], drag: null as null | { x: number; y: number; rot: [number, number, number]; t: number; moved: boolean },
-    tween: null as null | { from: [number, number]; to: [number, number]; t0: number; dur: number }, idleUntil: 0, scale: 1, visible: true, last: 0 })
+    tween: null as null | { from: [number, number]; to: [number, number]; t0: number; dur: number }, idleUntil: 0, scale: 1, visible: true, last: 0,
+    sun: [0, 0] as [number, number], sunAt: -1e9, grid: null as null | SphereGrid, img: null as null | ImageData, buf: null as null | HTMLCanvasElement })
   const pointsRef = useRef(points)
   const selRef = useRef(selectedId)
   const spinRef = useRef(spinning)
@@ -98,46 +116,41 @@ export default function Globe({ points = [], selectedId = null, onSelect, autoRo
     const path = geoPath(projection, ctx)
     const light = document.documentElement.dataset.theme === 'light'
     const accent = cssVar('--es-primary', '#FFB72B')
-    const info = cssVar('--es-info', '#56B8E8')
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, size, size)
 
+    // Sun: real position for the current UTC time (recomputed once a minute).
+    if (now - s.sunAt > 60_000) { s.sun = subsolarPoint(); s.sunAt = now }
+
     // Atmosphere halo
-    const halo = ctx.createRadialGradient(c, c, r * 0.92, c, c, r * 1.22)
-    halo.addColorStop(0, light ? 'rgba(19,103,158,.26)' : 'rgba(86,184,232,.42)')
-    halo.addColorStop(0.35, light ? 'rgba(242,165,22,.14)' : 'rgba(255,183,43,.14)')
+    const halo = ctx.createRadialGradient(c, c, r * 0.97, c, c, r * 1.2)
+    halo.addColorStop(0, light ? 'rgba(80,160,230,.45)' : 'rgba(110,190,255,.5)')
+    halo.addColorStop(0.4, light ? 'rgba(80,160,230,.12)' : 'rgba(86,170,240,.16)')
     halo.addColorStop(1, 'rgba(0,0,0,0)')
     ctx.fillStyle = halo
-    ctx.beginPath(); ctx.arc(c, c, r * 1.22, 0, Math.PI * 2); ctx.fill()
+    ctx.beginPath(); ctx.arc(c, c, r * 1.2, 0, Math.PI * 2); ctx.fill()
 
-    // Ocean sphere
-    const ocean = ctx.createRadialGradient(c - r * 0.35, c - r * 0.4, r * 0.1, c, c, r)
-    if (light) { ocean.addColorStop(0, '#4FA3D6'); ocean.addColorStop(0.6, '#1D6699'); ocean.addColorStop(1, '#0A3A63') }
-    else { ocean.addColorStop(0, '#15639C'); ocean.addColorStop(0.55, '#0A375E'); ocean.addColorStop(1, '#03172A') }
-    ctx.fillStyle = ocean
-    ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill()
-
-    // Graticule
-    ctx.beginPath(); path(GRATICULE)
-    ctx.strokeStyle = light ? 'rgba(255,255,255,.22)' : 'rgba(227,207,164,.10)'; ctx.lineWidth = 0.6; ctx.stroke()
-
-    // Land
-    const land = ctx.createLinearGradient(c - r, c - r, c + r, c + r)
-    land.addColorStop(0, light ? '#EAD7AE' : '#D9C296'); land.addColorStop(0.55, light ? '#D6BC88' : '#B79B6A'); land.addColorStop(1, light ? '#B8995F' : '#7E6643')
-    ctx.beginPath(); path(LAND)
-    ctx.fillStyle = land; ctx.fill()
-    ctx.strokeStyle = light ? 'rgba(255,253,248,.7)' : 'rgba(255,210,122,.35)'; ctx.lineWidth = 0.7; ctx.stroke()
-
-    // Terminator-style shading + specular highlight for depth
-    const shade = ctx.createRadialGradient(c - r * 0.45, c - r * 0.5, r * 0.2, c, c, r * 1.05)
-    shade.addColorStop(0, 'rgba(255,255,255,.10)'); shade.addColorStop(0.5, 'rgba(255,255,255,0)'); shade.addColorStop(1, light ? 'rgba(10,37,64,.28)' : 'rgba(0,6,16,.55)')
-    ctx.fillStyle = shade
-    ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill()
+    // The Earth itself: textured, lit per pixel by the real sun (see earthRender.ts)
+    const tex = earthTexture()
+    const n = Math.max(160, Math.min(520, Math.round(size * 0.86 * dpr)))
+    if (tex) {
+      if (!s.grid || s.grid.n !== n) {
+        s.grid = sphereGrid(n)
+        s.img = new ImageData(n, n)
+        s.buf = document.createElement('canvas'); s.buf.width = n; s.buf.height = n
+      }
+      renderEarth(tex, s.grid, s.img!, [s.rot[0], s.rot[1]], s.sun, light ? 0.3 : 0.16)
+      s.buf!.getContext('2d')!.putImageData(s.img!, 0, 0)
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(s.buf!, c - r, c - r, r * 2, r * 2)
+    } else {
+      ctx.fillStyle = '#0D3C6A'; ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill()
+    }
 
     // Rim light
     ctx.beginPath(); path({ type: 'Sphere' })
-    ctx.strokeStyle = light ? 'rgba(19,103,158,.45)' : `${info}88`; ctx.lineWidth = 1.2; ctx.stroke()
+    ctx.strokeStyle = light ? 'rgba(60,150,220,.55)' : 'rgba(150,215,255,.5)'; ctx.lineWidth = 1.2; ctx.stroke()
 
     // Station markers (front hemisphere only)
     const center: [number, number] = [-s.rot[0], -s.rot[1]]

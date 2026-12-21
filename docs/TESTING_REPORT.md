@@ -6,8 +6,8 @@ _Run date: 2026-12-21 · Windows 11 Pro, Python 3.14, Node 24, MongoDB 8.2, Hado
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend unit + API integration (pytest) | `cd backend; .venv\Scripts\python -m pytest -q` | **69 passed** in ~37 s |
-| Frontend unit + component (Vitest + Testing Library) | `cd frontend; npm test` | **15 passed** |
+| Backend unit + API integration (pytest) | `cd backend; .venv\Scripts\python -m pytest -q` | **100 passed** in ~37 s |
+| Frontend unit + component (Vitest + Testing Library) | `cd frontend; npm test` | **23 passed** |
 | Frontend type-check + production build | `npm run build` (`tsc -b && vite build`) | passed, no type errors |
 | Hadoop/YARN end-to-end | 5 jobs submitted from the UI/API on the real cluster | 5/5 succeeded (details in §4) |
 | Kafka streaming end-to-end | simulator → Kafka → consumer → WebSocket/HDFS | passed (§4) |
@@ -26,7 +26,7 @@ After a run, the development database was confirmed unchanged (218,704 observati
 
 Test data is a **synthetic** 3-station daily series: a seasonal cycle, a +0.3 °C/decade trend, noise, and one injected +15 °C spike. It is generated inside the test run, so expected values are known exactly. It exists only in the throw-away database. The **real** sample files in `data/samples/` are used for the multi-format parser tests.
 
-## 3. Backend tests (94)
+## 3. Backend tests (100)
 
 | File | Tests | What is verified |
 |---|---:|---|
@@ -35,8 +35,9 @@ Test data is a **synthetic** 3-station daily series: a seasonal cycle, a +0.3 °
 | `test_ingestion.py` | 17 | Format detection and content sniffing (renamed or garbage files rejected). Mapping suggestions. Profiling counts duplicates, invalid coordinates, invalid timestamps and outliers. GeoJSON coordinates preserved. **Full upload → profile → commit → ready pipeline**: record counts, region/year partitions, original stored, stations registered. Checksum verification. CSV export round-trip. Empty or invalid uploads rejected. **Simulated datasets excluded from analytics** and fully removed on delete. **7 real sample files** (CSV, JSON, Parquet, Excel, GeoJSON, NetCDF4, NetCDF3) parse and map date, coordinates and temperature. **GeoTIFF**: a synthetic georeferenced raster maps pixel centres to the right lat/lon, drops nodata and reads its date; a projected CRS is refused. |
 | `test_mapreduce.py` | 6 | The real mapper/reducer scripts, run as map → sort → reduce, match independent pandas aggregates: temperature means/maxima, precipitation totals, quality row counts. Four jobs run through the API on the local engine and are labelled `engine=local`. The trend job recovers the injected +0.3 °C/decade (±0.25). Requesting `engine=hadoop` without a cluster is **refused (422), not silently substituted**. |
 | `test_ml.py` | 8 | The trend ensemble beats the seasonal-naive baseline in a rolling-origin backtest on a seasonal series. Intervals are calibrated and widen beyond the backtest horizon. QC flags isolated spikes. Training is refused on fewer than 120 months. **Anomaly detection finds the injected spike** as a critical z-score anomaly, and the model records the "no ground truth" note. Retraining versions models (v1 archived, v2 active) and stores predictions. Analysts can predict but not train. |
-| `test_alerts_backup_reports.py` | 6 | **Alert de-duplication:** two triggers give one alert with 2 occurrences. A below-threshold value changes nothing. **Cooldown:** a re-trigger after resolve is suppressed. Admins are notified and the simulated flag is kept. Invalid stream events are rejected and counted. **Encrypted backup → verify → delete data → restore**, with explicit confirmation required. Reports in PDF, CSV, JSON, Excel and Parquet are generated from MapReduce results and cite their source job. Operational reports are refused to analysts. |
+| `test_alerts_backup_reports.py` | 7 | **Scoped real-time push:** an admin-only alert is pushed only to administrators and a personal-rule alert only to its owner, without internal fields. **Alert de-duplication:** two triggers give one alert with 2 occurrences. A below-threshold value changes nothing. **Cooldown:** a re-trigger after resolve is suppressed. Admins are notified and the simulated flag is kept. Invalid stream events are rejected and counted. **Encrypted backup → verify → delete data → restore**, with explicit confirmation required. Reports in PDF, CSV, JSON, Excel and Parquet are generated from MapReduce results and cite their source job. Operational reports are refused to analysts. |
 | `test_compliance.py` | 13 | **Privacy**: registration without consent is refused; the notice is public. **Export** contains the user's records and no password hash or token hash. **Erasure** anonymises and disables the account, and the last admin cannot be erased. **Maintenance**: analysts get 403, under-24-hour notice is refused, announcing notifies every active user. **Availability**: synthetic snapshots with a 20-minute gap give the expected percentage, and excluding a maintenance window raises it. **Retention** deletes only expired records. **Champion/challenger**: promotion rule; a scheduled refresh leaves exactly one active model, keeps the champion when the retrain is identical, and does not retrain without newer data. **Cluster**: only one instance holds the leader lease until it expires; events are written to the bus; a follower reports the leader's Kafka state. **Restricted dataset**: stored encrypted (`.enc` in `secure/`), previews and verifies through decryption, hidden from analysts, refused by MapReduce. |
+| `test_security.py` | 5 | **Cross-site requests blocked**: a state change from another website (or `Origin: null`) gets 403, the site itself and the configured front-end origin are allowed. Oversized JSON bodies get 413. API responses carry `no-store`, a CSP with `frame-ancestors 'none'`, `X-Frame-Options`, `Permissions-Policy` and COOP. 404s never leak tracebacks. The idle sign-out limit reaches the client. |
 
 ### Defects found by these tests and fixed
 
@@ -70,7 +71,7 @@ Screenshots are in `docs/screenshots/`. Defects found and fixed during this pass
 - A search icon overlapping the placeholder.
 - A KPI value ("1005 hPa") truncated in narrow cards. Values now shrink using container queries.
 
-## 6. Frontend tests (17)
+## 6. Frontend tests (23)
 
 | File | Tests | What is verified |
 |---|---:|---|
@@ -78,6 +79,7 @@ Screenshots are in `docs/screenshots/`. Defects found and fixed during this pass
 | `api.test.ts` | 4 | Query building. Bearer token attached and errors normalised. **401 → single refresh → retry** with the new token. Session dropped when refresh fails. |
 | `auth.test.tsx` | 6 | Password policy (length, upper, lower, digit, symbol). Login form validates before calling the API, shows the server error, and signs in then navigates. **Registration requires ticking the privacy-notice consent** (no API call otherwise) and sends `accept_privacy: true`. |
 | `rbac.test.tsx` | 4 | Analysts don't see the admin nav sections (User Management, System Monitoring). Admins see all 15. Analysts navigating directly to `/users` get "Access restricted". Signed-out visitors are redirected to sign-in. |
+| `errors.test.ts` | 6 | **Users never see technical text**: friendly server messages pass through; 5xx, tracebacks, exception names and raw JavaScript errors become plain language; network, permission and rate-limit failures are explained; field errors become a readable sentence. |
 
 ## 7. Not tested and known limitations
 

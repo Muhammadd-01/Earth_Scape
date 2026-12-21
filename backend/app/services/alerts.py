@@ -113,7 +113,15 @@ async def create_or_update_alert(*, dedupe_key: str, title: str, description: st
     scope = {"scope": (rule or {}).get("scope", "global"), "owner_id": (rule or {}).get("owner_id"),
              "category": category, "admin_only": admin_only}
     await _notify(alert, await recipients_for(scope, severity))
-    await manager.broadcast("notifications", "alert", serialize(alert))
+    # Real-time push only to users allowed to see this alert: admin-only alerts to administrators, personal-rule
+    # alerts to the rule's owner, global alerts to everyone signed in.
+    public = {k: v for k, v in serialize(alert).items() if k not in ("dedupe_key", "rule_id", "assigned_to")}
+    if admin_only:
+        await manager.broadcast("notifications", "alert", public, roles={"ADMIN"})
+    elif scope["scope"] == "personal" and scope["owner_id"]:
+        await manager.broadcast("notifications", "alert", public, user_id=str(scope["owner_id"]))
+    else:
+        await manager.broadcast("notifications", "alert", public)
     return alert, "created"
 
 

@@ -38,7 +38,7 @@ foreach ($i in @(@{name = "api-1"; port = 8000 }, @{name = "api-2"; port = 8001 
     $env:COOKIE_SECURE = "true"
     $log = "$Root/backend/var/$($i.name).log"
     Start-Process -FilePath $Py -WorkingDirectory "$Root/backend" -WindowStyle Hidden `
-        -ArgumentList "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", $i.port, "--proxy-headers", "--forwarded-allow-ips", "127.0.0.1" `
+        -ArgumentList "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", $i.port, "--proxy-headers", "--forwarded-allow-ips", "127.0.0.1", "--no-server-header" `
         -RedirectStandardOutput $log -RedirectStandardError "$log.err"
     Write-Host "Started backend $($i.name) on :$($i.port)"
 }

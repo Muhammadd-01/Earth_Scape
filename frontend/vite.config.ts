@@ -12,7 +12,10 @@ export default defineConfig({
       '/ws': { target: 'ws://127.0.0.1:8000', ws: true },
     },
   },
+  // Production builds ship no debug output or source maps, so users never see internal code or messages.
+  esbuild: { drop: ['debugger'], pure: ['console.log', 'console.debug', 'console.info'] },
   build: {
+    sourcemap: false,
     chunkSizeWarningLimit: 1200,
     rolldownOptions: {
       output: {

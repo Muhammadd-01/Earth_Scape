@@ -10,7 +10,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('Page error', error, info.componentStack)
+    if (import.meta.env.DEV) console.error('Page error', error, info.componentStack)
   }
 
   componentDidUpdate(prev: { resetKey?: string }) {
@@ -22,9 +22,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
     return (
       <div role="alert" className="card flex flex-col items-center gap-3 p-10 text-center">
         <AlertTriangle className="h-7 w-7 text-critical" />
-        <p className="text-sm font-medium">This page failed to render</p>
-        <p className="max-w-lg text-xs text-fg-2">{this.state.error.message}</p>
-        <button className="rounded-lg border border-line px-3 py-1.5 text-sm hover:border-primary" onClick={() => this.setState({ error: null })}>Try again</button>
+        <p className="text-sm font-medium">Something went wrong on this page</p>
+        <p className="max-w-lg text-xs text-fg-2">The rest of EarthScape still works. Try again, or open another page from the menu. If it keeps happening, raise a ticket in the Support Center.</p>
+        <button className="rounded-full border border-line px-4 py-1.5 text-sm transition hover:border-primary hover:bg-primary/10" onClick={() => this.setState({ error: null })}>Try again</button>
       </div>
     )
   }

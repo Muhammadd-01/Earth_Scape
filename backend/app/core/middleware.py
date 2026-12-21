@@ -6,6 +6,7 @@ import time
 from collections import defaultdict, deque
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -97,17 +98,63 @@ AUTH_LIMITED = ("/api/auth/login", "/api/auth/register", "/api/auth/forgot-passw
 MUTATING = {"POST", "PUT", "PATCH", "DELETE"}
 
 
+def _same_site(origin: str, request: Request, allowed: list[str]) -> bool:
+    if origin in allowed:
+        return True
+    host = request.headers.get("host", "")
+    try:
+        parsed = urlsplit(origin)
+    except ValueError:
+        return False
+    return bool(host) and parsed.netloc == host and parsed.scheme in ("http", "https")
+
+
+def _secure(response, path: str, s) -> Any:
+    """Security headers on every response."""
+    h = response.headers
+    h["X-Content-Type-Options"] = "nosniff"
+    h["X-Frame-Options"] = "DENY"
+    h["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    h["Cross-Origin-Opener-Policy"] = "same-origin"
+    h["Cross-Origin-Resource-Policy"] = "same-origin"
+    if path.startswith("/api"):
+        # API responses carry personal and restricted data: never cache them, never render them as a page.
+        h["Cache-Control"] = "no-store"
+        h["Pragma"] = "no-cache"
+        h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    if s.cookie_secure:
+        h["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
+
+
 class AppMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         s = get_settings()
         ip = request.client.host if request.client else "unknown"
         path = request.url.path
+        # Cross-site request protection: a state-changing request that carries an Origin header must come from
+        # this site (its own host) or a configured front-end origin. Blocks CSRF against the refresh cookie.
+        if request.method in MUTATING and path.startswith("/api"):
+            origin = request.headers.get("origin")
+            if origin and origin != "null" and not _same_site(origin, request, s.cors_origins):
+                return _secure(JSONResponse({"detail": "This request was blocked because it came from another website."},
+                                            status_code=403), path, s)
+            if origin == "null":
+                return _secure(JSONResponse({"detail": "This request was blocked because it came from another website."},
+                                            status_code=403), path, s)
+            # Body size cap for everything except multipart file uploads.
+            ctype = request.headers.get("content-type", "")
+            length = request.headers.get("content-length")
+            if not ctype.startswith("multipart/form-data") and length and length.isdigit() \
+                    and int(length) > s.max_json_body_kb * 1024:
+                return _secure(JSONResponse({"detail": "The request is too large."}, status_code=413), path, s)
         if s.environment != "test":
             limit = s.rate_limit_auth_per_minute if path in AUTH_LIMITED else s.rate_limit_default_per_minute
             bucket = f"{ip}:{path}" if path in AUTH_LIMITED else ip
             if not rate_limiter.allow(bucket, limit):
-                return JSONResponse({"detail": "Too many requests, slow down."}, status_code=429,
-                                    headers={"Retry-After": "60"})
+                return _secure(JSONResponse({"detail": "Too many requests, slow down."}, status_code=429,
+                                            headers={"Retry-After": "60"}), path, s)
         start = time.perf_counter()
         try:
             response = await call_next(request)
@@ -119,9 +166,7 @@ class AppMiddleware(BaseHTTPMiddleware):
         route_path = getattr(route, "path", path)
         if path.startswith("/api"):
             metrics.record(RequestSample(time.time(), request.method, route_path, response.status_code, duration))
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        _secure(response, path, s)
         response.headers["X-Response-Time-ms"] = f"{duration:.1f}"
         from ..services.cluster import INSTANCE_ID
         response.headers["X-Served-By"] = INSTANCE_ID  # shows which instance behind the load balancer answered

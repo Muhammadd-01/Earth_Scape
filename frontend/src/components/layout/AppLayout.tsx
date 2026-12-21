@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion'
 import clsx from 'clsx'
 import { Bell, CheckCheck, ChevronRight, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, UserCircle2, WifiOff, X } from 'lucide-react'
 import { api } from '../../lib/api'
@@ -13,6 +13,7 @@ import { useWs } from '../../lib/ws'
 import { NAV } from './nav'
 import { Logo } from '../brand/Logo'
 import { MaintenanceBanner } from '../compliance'
+import { useIdleLogout } from '../../lib/idle'
 
 function HomeLogo({ collapsed }: { collapsed: boolean }) {
   return <Link to="/" className="group px-1" aria-label="EarthScape home"><Logo collapsed={collapsed} /></Link>
@@ -34,11 +35,11 @@ function Sidebar({ collapsed, mobileOpen, onClose }: { collapsed: boolean; mobil
             {items.filter((i) => i.group === g).map((i) => (
               <li key={i.path}>
                 <NavLink to={i.path} end={i.path === '/'} onClick={onClose} title={collapsed ? i.label : undefined}
-                  className={({ isActive }) => clsx('group relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-[color,background-color,transform] duration-200',
+                  className={({ isActive }) => clsx('group relative flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition-[color,background-color,transform] duration-200',
                     isActive ? 'bg-gradient-to-r from-primary/20 via-sand/6 to-transparent text-fg shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--es-primary)_24%,transparent)]' : 'text-fg-2 hover:translate-x-0.5 hover:bg-surface-2/70 hover:text-fg', collapsed && 'justify-center')}>
                   {({ isActive }) => (<>
                     {isActive && <motion.span layoutId="nav-active" transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-primary shadow-[0_0_12px_var(--es-primary)]" />}
-                    <i.icon className={clsx('h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110', isActive && 'text-primary-2')} aria-hidden />
+                    <i.icon className={clsx('nav-icon h-4 w-4 shrink-0', isActive && 'text-primary-2')} aria-hidden />
                     {!collapsed && <span className="truncate">{i.label}</span>}
                   </>)}
                 </NavLink>
@@ -52,12 +53,13 @@ function Sidebar({ collapsed, mobileOpen, onClose }: { collapsed: boolean; mobil
   )
   return (
     <>
-      <aside className={clsx('glass hidden shrink-0 border-r border-line transition-[width] duration-200 lg:block', collapsed ? 'w-[68px]' : 'w-64')}>{content}</aside>
+      <motion.aside initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 180, damping: 24 }}
+        className={clsx('glass shell-float hidden shrink-0 overflow-hidden transition-[width] duration-300 lg:block', collapsed ? 'w-[76px]' : 'w-64')}>{content}</motion.aside>
       <AnimatePresence>
         {mobileOpen && (
           <motion.div className="fixed inset-0 z-40 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-            <motion.aside className="absolute inset-y-0 left-0 w-72 border-r border-line bg-bg-2" initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} transition={{ duration: 0.2 }}>{content}</motion.aside>
+            <motion.aside className="shell-float absolute inset-y-2 left-2 w-72 overflow-hidden bg-bg-2" initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>{content}</motion.aside>
           </motion.div>
         )}
       </AnimatePresence>
@@ -91,7 +93,7 @@ function GlobalSearch() {
     <div ref={ref} className="relative w-full max-w-md">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-2" aria-hidden />
       <input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)} placeholder="Search datasets, stations, reports…  (Ctrl K)"
-        aria-label="Global search" className="input h-9 pl-9!" />
+        aria-label="Global search" className="input h-9 rounded-full! pl-9!" />
       {open && debounced.length >= 2 && (
         <div className="card absolute left-0 right-0 top-11 z-30 max-h-80 overflow-y-auto p-1.5" role="listbox">
           {res.isLoading && <p className="p-3 text-xs text-fg-2">Searching…</p>}
@@ -118,7 +120,7 @@ function NotificationCenter() {
   const unread = q.data?.unread ?? 0
   return (
     <div ref={ref} className="relative">
-      <button aria-label={`Notifications, ${unread} unread`} onClick={() => setOpen((o) => !o)} className="relative rounded-lg p-2 text-fg-2 hover:bg-surface-2 hover:text-fg">
+      <button aria-label={`Notifications, ${unread} unread`} onClick={() => setOpen((o) => !o)} className="relative rounded-full p-2 text-fg-2 transition hover:bg-surface-2 hover:text-fg">
         <Bell className="h-[18px] w-[18px]" />
         {unread > 0 && <motion.span key={unread} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }} className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-critical px-1 text-[9px] font-bold text-white">{unread > 99 ? '99+' : unread}</motion.span>}
       </button>
@@ -162,7 +164,7 @@ function UserMenu() {
   const initials = user.full_name.split(' ').map((s) => s[0]).slice(0, 2).join('').toUpperCase()
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-label="User menu" aria-expanded={open} className="flex items-center gap-2 rounded-lg p-1 pr-2 hover:bg-surface-2">
+      <button onClick={() => setOpen((o) => !o)} aria-label="User menu" aria-expanded={open} className="flex items-center gap-2 rounded-full p-1 pr-3 transition hover:bg-surface-2">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary/40 via-sand/20 to-info/30 text-xs font-semibold text-fg ring-1 ring-primary/50">{initials}</span>
         <span className="hidden text-left leading-tight md:block">
           <span className="block max-w-[140px] truncate text-sm">{user.full_name}</span>
@@ -197,6 +199,11 @@ export default function AppLayout() {
   const { user, setUser } = useAuth()
   const { theme, toggle } = useTheme()
   const { status } = useWs()
+  useIdleLogout()
+  const mainRef = useRef<HTMLElement>(null)
+  const pageRef = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ container: mainRef })
+  const progress = useSpring(scrollYProgress, { stiffness: 200, damping: 30, restDelta: 0.001 })
   const [collapsed, setCollapsed] = useState(!!user?.preferences?.sidebar_collapsed)
   const [mobileOpen, setMobileOpen] = useState(false)
   const { pathname } = useLocation()
@@ -206,14 +213,14 @@ export default function AppLayout() {
     api.patch<any>('/auth/me', { preferences: { sidebar_collapsed: next } }).then(setUser).catch(() => undefined)
   }
   return (
-    <div className="flex h-full">
+    <div className="flex h-full gap-3 p-2 lg:p-3">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-1.5 focus:text-on-primary">Skip to content</a>
       <Sidebar collapsed={collapsed} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <motion.header initial={{ y: -56, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 26 }} className="glass sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line px-4">
-          <span className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" aria-hidden />
-          <button className="rounded-lg p-2 text-fg-2 hover:bg-surface-2 lg:hidden" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" /></button>
-          <button className="hidden rounded-lg p-2 text-fg-2 hover:bg-surface-2 lg:block" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={toggleCollapsed}>
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <motion.header initial={{ y: -56, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 26 }} className="glass shell-float relative z-20 flex h-14 shrink-0 items-center gap-3 px-3 sm:px-4">
+          <span className="pointer-events-none absolute inset-x-8 bottom-[-1px] h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" aria-hidden />
+          <button className="rounded-full p-2 text-fg-2 transition hover:bg-surface-2 lg:hidden" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" /></button>
+          <button className="hidden rounded-full p-2 text-fg-2 transition hover:bg-surface-2 lg:block" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={toggleCollapsed}>
             {collapsed ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
           </button>
           <GlobalSearch />
@@ -221,7 +228,7 @@ export default function AppLayout() {
             <span className={clsx('mr-1 hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] sm:flex', status === 'open' ? 'bg-success/12 text-success' : 'bg-warning/12 text-warning')} title="Real-time connection">
               {status === 'open' ? <span className="live-dot h-1.5 w-1.5 rounded-full bg-success" aria-hidden /> : <WifiOff className="h-3 w-3" />}{status === 'open' ? 'Live' : status === 'connecting' ? 'Connecting' : 'Offline'}
             </span>
-            <button onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} className="rounded-lg p-2 text-fg-2 hover:bg-surface-2 hover:text-fg">
+            <button onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} className="rounded-full p-2 text-fg-2 hover:bg-surface-2 hover:text-fg">
               <AnimatePresence mode="wait" initial={false}><motion.span key={theme} className="block" initial={{ rotate: -90, scale: 0 }} animate={{ rotate: 0, scale: 1 }} exit={{ rotate: 90, scale: 0 }} transition={{ duration: 0.25 }}>{theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</motion.span></AnimatePresence>
             </button>
             <NotificationCenter />
@@ -229,8 +236,11 @@ export default function AppLayout() {
           </div>
         </motion.header>
         <MaintenanceBanner />
-        <main id="main" className="flex-1 overflow-y-auto">
-          <motion.div key={pathname} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-8">
+        <main id="main" ref={mainRef} className="relative flex-1 overflow-y-auto rounded-[28px]">
+          <motion.div aria-hidden style={{ scaleX: progress }} className="sticky top-0 z-10 h-[3px] origin-left rounded-full bg-gradient-to-r from-ocean-2 via-primary to-sun-2 shadow-[0_0_10px_var(--es-primary)]" />
+          <motion.div key={pathname} initial={{ opacity: 0, y: 22, scale: 0.985, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }} ref={pageRef} onAnimationComplete={() => { if (pageRef.current) pageRef.current.style.filter = 'none' }}
+            className="mx-auto -mt-[3px] w-full max-w-[1500px] px-1 pb-5 pt-2 sm:px-3 lg:px-5">
             <Breadcrumbs />
             <Outlet />
           </motion.div>

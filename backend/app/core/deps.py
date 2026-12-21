@@ -7,6 +7,7 @@ import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from .config import get_settings
 from .db import get_db, oid
 from .security import ROLE_PERMISSIONS, decode_access_token
 
@@ -73,4 +74,5 @@ def public_user(user: dict[str, Any]) -> dict[str, Any]:
         "last_login_at": user.get("last_login_at"),
         "preferences": user.get("preferences", {}),
         "permissions": sorted(ROLE_PERMISSIONS.get(user["role"], set())),
+        "session_idle_minutes": get_settings().session_idle_minutes,
     }

@@ -1,0 +1,193 @@
+/* EarthScape manual: print stylesheet (A4). Palette from the app: deep sea 60 · sand 30 · sun 10. */
+@page {
+  size: A4;
+  margin: 20mm 17mm 21mm 19mm;
+  /* Colour on every page, in the corners only: a sun quarter-disc top right and a deep-sea one bottom left. */
+  @top-right-corner {
+    content: "";
+    background: radial-gradient(circle at 100% 0%, #FFB72B 0 46%, #FF8A4C 46% 58%, rgba(255, 138, 76, .28) 58% 70%, transparent 70%);
+  }
+  @bottom-left-corner {
+    content: "";
+    background: radial-gradient(circle at 0% 100%, #041A2E 0 48%, #2F86C8 48% 56%, rgba(227, 207, 164, .7) 56% 64%, transparent 64%);
+  }
+  @top-left {
+    content: "EarthScape Climate Agency";
+    font: 600 7.5pt "Segoe UI", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8A7752;
+    vertical-align: bottom; padding-bottom: 4mm;
+  }
+  @top-right {
+    content: "Platform Documentation";
+    font: 7.5pt "Segoe UI", sans-serif; color: #8A7752; vertical-align: bottom; padding-bottom: 4mm;
+  }
+  @bottom-center {
+    content: "Understanding Climate. Predicting Tomorrow.";
+    font: italic 7.5pt "Segoe UI", sans-serif; color: #A8957A; vertical-align: top; padding-top: 5mm;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font: 700 8.5pt "Segoe UI", sans-serif; color: #041A2E; vertical-align: top; padding-top: 4.4mm;
+  }
+}
+@page cover {
+  margin: 0;
+  @top-right-corner { content: none; } @bottom-left-corner { content: none; }
+  @top-left { content: none; } @top-right { content: none; } @bottom-center { content: none; } @bottom-right { content: none; }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font: 10.2pt/1.55 "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif; color: #18283A; }
+p { margin: 0 0 2.4mm; orphans: 3; widows: 3; }
+b, strong { color: #0B2C4C; }
+a { color: inherit; text-decoration: none; }
+code { font: 8.6pt Consolas, "Cascadia Mono", monospace; background: #F6EEDD; color: #6B4A12; padding: .2mm 1.2mm; border-radius: 1.4mm; }
+pre { background: #041A2E; color: #F5EFE3; border-radius: 4mm; padding: 3.5mm 4.5mm; font: 8pt/1.5 Consolas, monospace;
+  white-space: pre-wrap; break-inside: avoid; border-left: 1.6mm solid #FFB72B; margin: 2mm 0 4mm; }
+pre code { background: none; color: inherit; padding: 0; font-size: 8pt; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin: .6mm 0; }
+li::marker { color: #D99413; }
+hr { border: 0; border-top: .3mm solid #E7D8B8; margin: 5mm 0; }
+
+/* ---- headings ---- */
+h2 { font: 700 14.5pt/1.25 "Segoe UI", sans-serif; color: #041A2E; margin: 7mm 0 2.6mm; break-after: avoid; padding-bottom: 1.6mm;
+  border-bottom: .5mm solid #F0E3C6; position: relative; }
+h2::after { content: ""; position: absolute; left: 0; bottom: -.5mm; width: 16mm; height: .9mm; border-radius: .5mm; background: #FFB72B; }
+h3 { font: 700 11.2pt/1.3 "Segoe UI", sans-serif; color: #0B2C4C; margin: 5mm 0 1.8mm; break-after: avoid; }
+h4 { font: 700 10pt "Segoe UI", sans-serif; color: #8F5500; margin: 4mm 0 1.4mm; break-after: avoid; }
+h2 + p, h3 + p { break-before: avoid; }
+
+/* ---- chapter opener ---- */
+.chapter { break-before: page; }
+.chap-head { position: relative; margin: 0 0 8mm; padding: 9mm 8mm 7mm; border-radius: 6mm; color: #F5EFE3; overflow: hidden;
+  background: linear-gradient(135deg, #041A2E 0%, #0B2C4C 62%, #12436D 100%); }
+.chap-head::before { content: ""; position: absolute; right: -18mm; top: -22mm; width: 62mm; height: 62mm; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 183, 43, .95) 0 34%, rgba(255, 138, 76, .45) 35% 52%, rgba(255, 183, 43, 0) 70%); }
+.chap-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.2mm;
+  background: linear-gradient(90deg, #E3CFA4, #FFB72B 60%, #FF8A4C); }
+.chap-no { font: 700 8pt "Segoe UI", sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #FFD27A; margin-bottom: 2mm; }
+.chap-head h1 { font: 700 24pt/1.12 "Segoe UI", sans-serif; margin: 0 0 3mm; color: #fff; max-width: 135mm; }
+.chap-head .lead { margin: 0; max-width: 140mm; color: #D9CDB3; font-size: 10.5pt; }
+
+/* ---- tables ---- */
+table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 2mm 0 5mm; font-size: 8.5pt; line-height: 1.42;
+  border: .3mm solid #E2D3B2; border-radius: 3mm; overflow: hidden; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { background: #0B2C4C; color: #F5EFE3; text-align: left; font-weight: 600; padding: 2mm 2.4mm; vertical-align: bottom; }
+td { padding: 1.7mm 2.4mm; border-top: .25mm solid #EEE3CC; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #FBF6EC; }
+td code { font-size: 7.6pt; word-break: break-word; }
+table.kv th { width: 34mm; background: #F6EEDD; color: #0B2C4C; vertical-align: top; }
+table.kv td { border-top: .25mm solid #EEE3CC; }
+
+/* ---- figures ---- */
+figure { margin: 3mm 0 5mm; break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; border-radius: 3.2mm; border: .3mm solid #D8C7A2; box-shadow: 0 1.2mm 3mm rgba(4, 26, 46, .18); }
+figure.half img { max-width: 62%; }
+figure.phone img { max-height: 120mm; }
+figure.diagram img { border: 0; box-shadow: none; border-radius: 0; }
+figcaption { margin-top: 2mm; font-size: 8.3pt; color: #5B6B7A; text-align: left; padding: 0 3mm; }
+figcaption b { color: #8F5500; }
+
+/* ---- callouts ---- */
+.callout { break-inside: avoid; border-radius: 3.2mm; padding: 3mm 4mm 1.4mm; margin: 2.5mm 0 4.5mm; border-left: 1.6mm solid; }
+.callout .ct { font: 700 7.8pt "Segoe UI", sans-serif; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 1.2mm; }
+.callout.note { background: #EDF5FB; border-color: #2F86C8; } .callout.note .ct { color: #1F6AA5; }
+.callout.tip { background: #FFF6E0; border-color: #FFB72B; } .callout.tip .ct { color: #A86B00; }
+.callout.honest { background: #F7F1E4; border-color: #B8975A; } .callout.honest .ct { color: #7A5C2C; }
+.callout.warn { background: #FFF0EA; border-color: #FF8A4C; } .callout.warn .ct { color: #C0501C; }
+
+/* ---- contents + control ---- */
+.toc, .control { break-before: page; }
+.toc-title { font: 700 26pt "Segoe UI", sans-serif; color: #041A2E; margin: 0 0 6mm; padding-bottom: 3mm; border-bottom: 1.2mm solid #FFB72B; width: fit-content; }
+.toc-list { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 9mm; column-fill: balance; }
+.toc-list li a { display: flex; align-items: baseline; gap: 2mm; }
+.toc-list .dots { flex: 1; border-bottom: .35mm dotted #C9B48A; transform: translateY(-1mm); }
+.toc-list li.l1 { margin-top: 2.6mm; font-weight: 700; color: #041A2E; font-size: 9.4pt; break-after: avoid; }
+.toc-list li.l2 { margin: .1mm 0 0 4mm; font-size: 7.7pt; line-height: 1.38; color: #3B4B5C; }
+.toc-list .p { min-width: 6mm; text-align: right; font-weight: 700; color: #8F5500; }
+
+/* ---- palette swatches ---- */
+.swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 2mm 0 5mm; break-inside: avoid; }
+.sw { border-radius: 3.6mm; padding: 4mm 4mm 3mm; min-height: 24mm; display: flex; flex-direction: column; border: .3mm solid rgba(0, 0, 0, .08); }
+.sw b { color: inherit; font-size: 10.5pt; } .sw span { font-size: 8pt; opacity: .85; } .sw em { margin-top: auto; font-style: normal; font: 700 13pt "Segoe UI"; }
+
+/* ---- cover ---- */
+.cover { page: cover; position: relative; width: 210mm; height: 297mm; overflow: hidden; color: #F5EFE3;
+  background: radial-gradient(120mm 120mm at 168mm 36mm, rgba(255, 183, 43, .55), rgba(255, 138, 76, .16) 45%, rgba(255, 183, 43, 0) 70%),
+              linear-gradient(170deg, #062038 0%, #041A2E 48%, #02101E 100%); }
+.cover .stars { position: absolute; inset: 0; background-image:
+  radial-gradient(.5mm .5mm at 20mm 40mm, #fff8 50%, transparent 51%), radial-gradient(.4mm .4mm at 60mm 22mm, #fff6 50%, transparent 51%),
+  radial-gradient(.5mm .5mm at 98mm 58mm, #fff7 50%, transparent 51%), radial-gradient(.35mm .35mm at 40mm 95mm, #fff5 50%, transparent 51%),
+  radial-gradient(.45mm .45mm at 120mm 18mm, #fff7 50%, transparent 51%), radial-gradient(.3mm .3mm at 185mm 120mm, #fff6 50%, transparent 51%),
+  radial-gradient(.4mm .4mm at 12mm 150mm, #fff5 50%, transparent 51%), radial-gradient(.35mm .35mm at 75mm 130mm, #fff4 50%, transparent 51%); }
+.cover .sun { position: absolute; right: 22mm; top: 16mm; width: 40mm; height: 40mm; border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #FFE6A8, #FFB72B 55%, #FF8A4C); box-shadow: 0 0 22mm 8mm rgba(255, 183, 43, .45); }
+.cover .globe { position: absolute; right: -52mm; top: 66mm; width: 150mm; height: 150mm; filter: drop-shadow(0 0 10mm rgba(86, 184, 232, .35)); }
+.cover .orbit { position: absolute; right: -66mm; top: 54mm; width: 178mm; height: 178mm; border-radius: 50%; border: .35mm dashed rgba(227, 207, 164, .35); }
+.cover .brand { position: absolute; left: 18mm; top: 20mm; display: flex; align-items: center; gap: 3.5mm; }
+.cover .brand .mark { width: 13mm; height: 13mm; border-radius: 50%; border: .9mm solid #FFB72B; position: relative;
+  background: radial-gradient(circle at 35% 35%, #56B8E8, #0B2C4C 70%); }
+.cover .brand .mark::after { content: ""; position: absolute; left: -3mm; right: -3mm; top: 5mm; height: 2.4mm; border-radius: 50%; border: .6mm solid #E3CFA4; transform: rotate(-18deg); }
+.cover .brand b { display: block; font: 700 14pt "Segoe UI"; color: #fff; } .cover .brand b span { color: #FFB72B; }
+.cover .brand small { font: 600 6.8pt "Segoe UI"; letter-spacing: .3em; color: #C4B69C; }
+.cover .kicker { position: absolute; left: 18mm; top: 92mm; font: 700 8.5pt "Segoe UI"; letter-spacing: .3em; color: #FFD27A; text-transform: uppercase;
+  padding: 1.6mm 4mm; border: .35mm solid rgba(255, 210, 122, .55); border-radius: 10mm; background: rgba(255, 183, 43, .08); }
+.cover h1 { position: absolute; left: 18mm; top: 104mm; width: 120mm; margin: 0; font: 800 38pt/1.04 "Segoe UI"; color: #fff; }
+.cover h1 span { color: #FFB72B; }
+.cover .sub { position: absolute; left: 18mm; top: 160mm; width: 92mm; font-size: 11.5pt; line-height: 1.5; color: #D9CDB3; }
+.cover .chips { position: absolute; left: 18mm; top: 192mm; width: 96mm; display: flex; flex-wrap: wrap; gap: 2mm; }
+.cover .chips span { font: 600 7.6pt "Segoe UI"; color: #F5EFE3; padding: 1.3mm 3mm; border-radius: 10mm; background: rgba(17, 58, 94, .85); border: .3mm solid rgba(227, 207, 164, .3); }
+.cover .dunes { position: absolute; left: 0; right: 0; bottom: 0; height: 62mm; }
+.cover .meta { position: absolute; left: 18mm; right: 18mm; bottom: 11mm; display: flex; justify-content: space-between; align-items: flex-end;
+  font-size: 8.4pt; color: #041A2E; }
+.cover .meta b { color: #041A2E; font-size: 9.5pt; }
+.cover .tag { position: absolute; left: 18mm; top: 214mm; font: italic 600 11pt "Segoe UI"; color: #FFD27A; }
+
+.mk { font-size: 1px; color: transparent; letter-spacing: 0; position: absolute; }
+
+.toc-list li { break-inside: avoid; }
+.control h2 { margin-top: 5mm; }
+.control .callout { padding: 2mm 4mm .6mm; margin: 1.6mm 0 2.6mm; }
+
+/* ---- part dividers ---- */
+.part { break-before: page; position: relative; padding: 60mm 4mm 0; }
+.part::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 52mm; border-radius: 7mm;
+  background: radial-gradient(70mm 70mm at 85% 0%, rgba(255,183,43,.9), rgba(255,138,76,.35) 45%, transparent 70%), linear-gradient(160deg, #0B2C4C, #041A2E); }
+.part-no { font: 700 10pt "Segoe UI"; letter-spacing: .3em; text-transform: uppercase; color: #D99413; }
+.part-title { font: 800 40pt/1.05 "Segoe UI"; color: #041A2E; margin: 2mm 0 4mm; }
+.part-blurb { font-size: 12pt; color: #4A5A6A; max-width: 130mm; margin-bottom: 10mm; }
+.part-list { list-style: none; padding: 0; margin: 0; border-top: .4mm solid #E7D8B8; }
+.part-list li { display: flex; gap: 6mm; align-items: baseline; padding: 2.1mm 0; border-bottom: .3mm solid #F0E6D0; font: 600 12pt "Segoe UI"; color: #0B2C4C; }
+.part-list li span { font: 800 13pt "Segoe UI"; color: #FFB72B; min-width: 10mm; }
+
+/* ---- compact figures ---- */
+figure.full img { max-width: 84%; }
+figure.two .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; align-items: start; }
+figure.two img { max-width: 100%; }
+/* ---- dense reference tables ---- */
+.ch-api-reference table, .ch-requirements-traceability table, .ch-installation-deployment-and-operations table,
+.ch-testing-and-quality table { font-size: 7.9pt; line-height: 1.32; }
+.ch-api-reference td, .ch-requirements-traceability td { padding: .9mm 2mm; }
+.ch-api-reference th, .ch-requirements-traceability th { padding: 1.3mm 2mm; }
+.ch-api-reference h2 { font-size: 11pt; margin: 3.5mm 0 1.4mm; }
+.ch-api-reference table { margin-bottom: 3mm; }
+
+/* Part II chapters run on; the opener never strands at a page bottom */
+.chapter.flow { break-before: auto; margin-top: 10mm; }
+.chap-head { break-inside: avoid; break-after: avoid; }
+.chap-head + * { break-before: avoid; }
+/* API tables in two columns */
+.api-cols { columns: 2; column-gap: 6mm; }
+.api-cols h2 { break-after: avoid; column-span: none; }
+.api-cols table { font-size: 7.2pt; break-inside: auto; }
+.api-cols td code { font-size: 6.8pt; }
+.api-cols td, .api-cols th { padding: .7mm 1.4mm; }
+
+.part-band { position: absolute; left: 0; right: 0; top: 0; height: 52mm; border-radius: 7mm; overflow: hidden; z-index: 1; }
+.part-band img { position: absolute; right: 8mm; top: -16mm; width: 84mm; height: 84mm; filter: drop-shadow(0 0 6mm rgba(86,184,232,.45)); }
+.part-band span { position: absolute; left: 9mm; bottom: 4mm; font: 800 54pt/1 "Segoe UI"; color: rgba(255, 210, 122, .9); letter-spacing: -.02em; }
+
+.part-no { display: none; }

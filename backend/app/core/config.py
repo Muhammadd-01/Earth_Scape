@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     cookie_secure: bool = False  # set true behind HTTPS
     rate_limit_auth_per_minute: int = 20
     rate_limit_default_per_minute: int = 600
+    # Largest non-upload request body (JSON, forms). File uploads are limited by max_upload_mb instead.
+    max_json_body_kb: int = 2048
+    # Interactive API docs (/docs, /redoc, /openapi.json). Defaults to off in production.
+    api_docs_enabled: bool | None = None
+    # Signed-in browser sessions end after this many minutes without user activity (0 = never).
+    session_idle_minutes: int = 30
 
     # Storage: "hdfs" uses WebHDFS; "local" uses a directory on this machine (reported as such).
     storage_backend: Literal["hdfs", "local"] = "hdfs"

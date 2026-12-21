@@ -87,3 +87,22 @@ async def test_report_without_results_is_refused_cleanly(client, admin_h, db):
 async def test_analyst_cannot_generate_operational_reports(client, analyst_h):
     r = await client.post("/api/reports", json={"report_type": "processing", "format": "csv"}, headers=analyst_h)
     assert r.status_code == 403
+
+
+async def test_realtime_alert_push_is_scoped_to_entitled_users(db, monkeypatch):
+    """Admin-only alerts reach only administrators' sockets; personal-rule alerts only their owner."""
+    from app.services import alerts as al
+    sent = []
+
+    async def fake_broadcast(channel, type_, data, *, user_id=None, roles=None):
+        sent.append({"type": type_, "user_id": user_id, "roles": roles, "keys": set(data)})
+        return 0
+    monkeypatch.setattr(al.manager, "broadcast", fake_broadcast)
+    await al.create_or_update_alert(dedupe_key="t-admin", title="Job failed", description="x", category="job_failure",
+                                    severity="high", admin_only=True)
+    await al.create_or_update_alert(dedupe_key="t-personal", title="Mine", description="x", category="threshold",
+                                    severity="low", rule={"_id": "r1", "scope": "personal", "owner_id": "0123456789abcdef01234567"})
+    pushes = [s for s in sent if s["type"] == "alert"]
+    assert pushes[0]["roles"] == {"ADMIN"} and pushes[0]["user_id"] is None
+    assert pushes[1]["user_id"] == "0123456789abcdef01234567" and pushes[1]["roles"] is None
+    assert all("dedupe_key" not in p["keys"] for p in pushes)

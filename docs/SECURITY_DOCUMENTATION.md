@@ -54,7 +54,14 @@
 
 ## 5. HTTP hardening
 
-- Every response sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: strict-origin-when-cross-origin`.
+- Every response sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off camera, microphone, geolocation, payment and USB, and `Cross-Origin-Opener-Policy` / `Cross-Origin-Resource-Policy: same-origin`. `Strict-Transport-Security` is added when secure cookies are on.
+- API responses carry `Cache-Control: no-store` and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, so personal and restricted data is never cached by the browser or rendered as a page.
+- **Cross-site request blocking.** A state-changing request (POST, PUT, PATCH, DELETE) that carries an `Origin` header must come from the site itself or a configured front-end origin; anything else, including `Origin: null`, is refused with 403. This protects the cookie-based refresh endpoint against CSRF on top of `SameSite=Lax`.
+- **Body size cap.** Non-upload request bodies are limited to `MAX_JSON_BODY_KB` (2 MB by default, 413 above it); file uploads keep their own `MAX_UPLOAD_MB` limit.
+- **Interactive API docs** (`/docs`, `/redoc`, `/openapi.json`) are switched off in production unless `API_DOCS_ENABLED=true`. Behind the gateway they are not proxied in any case. The backends run with `--no-server-header`.
+- **Idle sign-out.** A browser session ends after `SESSION_IDLE_MINUTES` (30 by default) without keyboard, mouse or touch activity, with a warning one minute before. Activity in any tab keeps all tabs signed in.
+- **No technical errors in the interface.** Messages shown to users pass through one translator (`errorMessage` in `frontend/src/lib/api.ts`): server errors, validation internals, stack traces and anything resembling code become plain-language messages; uncaught browser errors produce a single friendly notification; the page error boundary never prints the exception. The production build contains no source maps and strips `console.log/info/debug`.
+- **Real-time alert pushes are scoped.** Admin-only alerts are pushed only to administrators' sockets and personal-rule alerts only to their owner; internal fields (`dedupe_key`, `rule_id`, assignee) are removed from the pushed payload.
 - CORS is limited to the configured frontend origins, with credentials.
 - The Apache gateway (and the Vite dev server while developing) proxies `/api` and `/ws`, so the refresh cookie stays same-origin.
 - The gateway access log records the path without the query string, so the WebSocket access token is never written to disk.

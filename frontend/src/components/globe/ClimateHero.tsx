@@ -77,7 +77,7 @@ export default function ClimateHero({ station, onStation, stats }: { station: st
             <span className="whitespace-nowrap">{RANGE[0]} °C</span>
             <span className="h-1.5 w-36 rounded-full" style={{ background: `linear-gradient(90deg, ${[0, .2, .4, .6, .8, 1].map((t) => tempColor(RANGE[0] + t * (RANGE[1] - RANGE[0]), RANGE[0], RANGE[1])).join(',')})` }} />
             <span className="whitespace-nowrap">{RANGE[1]} °C</span>
-            <span className="ml-1">Marker colour: mean of all observed days. Positions: real station coordinates.</span>
+            <span className="ml-1">Marker colour: mean of all observed days. Positions: real station coordinates. Day and night: the sun's position at the current time (UTC).</span>
           </motion.div>
         </motion.div>
 

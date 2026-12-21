@@ -1,4 +1,5 @@
-import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { errorMessage } from '../../lib/api'
+import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { AnimatePresence, animate, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { AlertTriangle, ChevronLeft, ChevronRight, Database, Info, Loader2, RefreshCw, X } from 'lucide-react'
@@ -13,7 +14,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
       ref={ref}
       disabled={disabled || loading}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-[10px] font-medium transition-[background-color,box-shadow,filter,border-color,transform] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap',
+        'inline-flex items-center justify-center gap-2 rounded-[14px] font-medium transition-[background-color,box-shadow,filter,border-color,transform] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap',
         size === 'sm' ? 'h-8 px-3 text-xs' : 'h-9 px-4 text-sm',
         variant === 'primary' && 'btn-shine bg-gradient-to-r from-primary via-primary to-sun-2 bg-[length:160%_100%] bg-left text-on-primary shadow-sm hover:bg-right hover:-translate-y-px hover:shadow-[var(--es-glow)] [transition:background-position_.5s_ease,box-shadow_.2s,transform_.15s]',
         variant === 'secondary' && 'border border-line bg-surface-2 text-fg hover:-translate-y-px hover:border-primary/60',
@@ -33,7 +34,7 @@ Button.displayName = 'Button'
 // ------------------------------------------------------------------ Card
 export function Card({ title, subtitle, actions, children, className, bodyClass }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string }) {
   return (
-    <motion.section className={clsx('card sheen flex flex-col', className)} initial={{ opacity: 0, y: 22, scale: 0.97 }} whileInView={{ opacity: 1, y: 0, scale: 1 }}
+    <motion.section className={clsx('card sheen flex flex-col', className)} initial={{ opacity: 0, y: 22, scale: 0.97 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} whileHover={{ y: -4 }}
       viewport={{ once: true, margin: '-40px' }} transition={{ type: 'spring', stiffness: 170, damping: 22, mass: 0.9 }}>
       {(title || actions) && (
         <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-3.5">
@@ -141,10 +142,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 ))
 Input.displayName = 'Input'
 
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }>(({ invalid, className, children, ...rest }, ref) => (
-  <select ref={ref} aria-invalid={invalid || undefined} className={clsx('input pr-8', className)} {...rest}>{children}</select>
-))
-Select.displayName = 'Select'
+export { Select } from './Select'
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }>(({ invalid, className, ...rest }, ref) => (
   <textarea ref={ref} aria-invalid={invalid || undefined} className={clsx('input min-h-[96px]', className)} {...rest} />
@@ -190,7 +188,7 @@ export function EmptyState({ title, description, action, icon }: { title: string
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const msg = error instanceof Error ? error.message : 'Could not load data'
+  const msg = error ? errorMessage(error) : 'Could not load data'
   return (
     <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
       <AlertTriangle className="h-6 w-6 text-critical" />
@@ -243,7 +241,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
             className={clsx('card max-h-[90vh] w-full overflow-hidden flex flex-col', wide ? 'max-w-4xl' : 'max-w-lg')}>
             <header className="flex items-center justify-between border-b border-line px-5 py-3.5">
               <h2 id={id} className="text-sm font-semibold">{title}</h2>
-              <button data-close aria-label="Close" onClick={onClose} className="rounded-md p-1 text-fg-2 hover:bg-surface-2"><X className="h-4 w-4" /></button>
+              <button data-close aria-label="Close" onClick={onClose} className="rounded-full p-1.5 text-fg-2 transition hover:rotate-90 hover:bg-surface-2"><X className="h-4 w-4" /></button>
             </header>
             <div className="overflow-y-auto p-5">{children}</div>
             {footer && <footer className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</footer>}
@@ -266,8 +264,8 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', 
 // ------------------------------------------------------------------ Table / pagination
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={clsx('rows-in overflow-x-auto', className)}>
-      <table className="w-full text-left text-sm [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-[11px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-fg-2 [&_td]:px-3 [&_td]:py-2.5 [&_tbody_tr]:border-t [&_tbody_tr]:border-line [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-primary/5">
+    <div className={clsx('rows-in overflow-x-auto rounded-2xl', className)}>
+      <table className="w-full border-separate border-spacing-0 text-left text-sm [&_tbody_td]:border-t [&_tbody_td]:border-line [&_tbody_td:first-child]:rounded-l-xl [&_tbody_td:last-child]:rounded-r-xl [&_tbody_tr:hover_td]:border-transparent [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-[11px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-fg-2 [&_td]:px-3 [&_td]:py-2.5 [&_tbody_td]:transition-colors [&_tbody_tr:hover_td]:bg-primary/8">
         {children}
       </table>
     </div>
@@ -290,11 +288,11 @@ export function Pagination({ page, pageSize, total, onChange }: { page: number; 
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="mb-5 inline-flex rounded-[10px] border border-line bg-surface p-1">
+    <div role="tablist" className="mb-5 inline-flex flex-wrap rounded-2xl border border-line bg-surface p-1">
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
-          className={clsx('relative rounded-lg px-3.5 py-1.5 text-sm transition-colors', value === t.id ? 'text-fg' : 'text-fg-2 hover:text-fg')}>
-          {value === t.id && <motion.span layoutId={`tab-${tabs.map((x) => x.id).join('')}`} className="absolute inset-0 rounded-lg bg-surface-2 shadow-[inset_0_-2px_0_var(--es-primary)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+          className={clsx('relative rounded-xl px-3.5 py-1.5 text-sm transition-colors', value === t.id ? 'text-fg' : 'text-fg-2 hover:bg-surface-2/60 hover:text-fg')}>
+          {value === t.id && <motion.span layoutId={`tab-${tabs.map((x) => x.id).join('')}`} className="absolute inset-0 rounded-xl bg-surface-2 shadow-[inset_0_-2px_0_var(--es-primary)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
           <span className="relative">{t.label}</span>
         </button>
       ))}
@@ -329,15 +327,15 @@ export function Kpi({ label, value, sub, icon, tone = 'primary', loading, index 
   const color = { primary: 'text-primary-2 bg-gradient-to-br from-primary/25 to-sun-2/10 ring-1 ring-primary/25', warning: 'text-warning bg-warning/12', critical: 'text-critical bg-critical/12', info: 'text-info bg-info/12' }[tone]
   const bar = { primary: 'from-primary', warning: 'from-warning', critical: 'from-critical', info: 'from-info' }[tone]
   return (
-    <motion.div className="card card-lift sheen group relative @container overflow-hidden p-4" initial={{ opacity: 0, y: 26, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-      whileHover={{ y: -3 }} transition={{ type: 'spring', stiffness: 260, damping: 18, delay: index * 0.07 }}>
+    <motion.div className="card card-lift sheen group relative @container overflow-hidden p-5" initial={{ opacity: 0, y: 26, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+      whileHover={{ y: -5, scale: 1.015 }} transition={{ type: 'spring', stiffness: 260, damping: 18, delay: index * 0.07 }}>
       <span className={clsx('pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r to-transparent opacity-60 transition-opacity group-hover:opacity-100', bar)} aria-hidden />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium text-fg-2">{label}</p>
           {loading ? <Skeleton className="mt-2 h-7 w-24" /> : <motion.p className="mt-1.5 break-words text-xl leading-tight font-semibold tracking-tight @[13rem]:text-2xl" initial={{ opacity: 0, filter: 'blur(6px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={{ duration: 0.6, delay: 0.2 + index * 0.07 }}>{typeof value === 'number' ? <CountUp value={value} /> : value}</motion.p>}
         </div>
-        <motion.span className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6', color)} initial={{ scale: 0, rotate: -45 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 14, delay: 0.15 + index * 0.07 }}>{icon}</motion.span>
+        <motion.span className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6', color)} initial={{ scale: 0, rotate: -45 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 14, delay: 0.15 + index * 0.07 }}>{icon}</motion.span>
       </div>
       {sub && <div className="mt-2 text-[11px] text-fg-2">{sub}</div>}
     </motion.div>

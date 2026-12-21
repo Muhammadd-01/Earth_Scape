@@ -1,3 +1,4 @@
+import { notify, type Tone } from '../components/ui/toast'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { refreshAccessToken, tokenStore } from './api'
@@ -36,6 +37,12 @@ export function WsProvider({ children }: { children: ReactNode }) {
         if (msg.channel === 'notifications') {
           qc.invalidateQueries({ queryKey: ['notifications'] })
           if (msg.type === 'alert') qc.invalidateQueries({ queryKey: ['alerts'] })
+          // Every alert and notification also appears as a themed card in the top-right corner.
+          const d = msg.data ?? {}
+          const sev = String(d.severity ?? 'info').toLowerCase()
+          const tone = (['critical', 'high', 'medium', 'low'].includes(sev) ? sev : 'info') as Tone
+          const where = [d.category ? String(d.category).replace(/_/g, ' ') : null, d.station_id ?? d.region].filter(Boolean).join(' · ')
+          if (d.title) notify({ tone, title: String(d.title), message: d.message ?? d.description ?? undefined, meta: where ? `${where} · just now` : 'just now' })
         }
         if (msg.channel === 'jobs' && msg.type !== 'job_progress') {
           qc.invalidateQueries({ queryKey: ['jobs'] })

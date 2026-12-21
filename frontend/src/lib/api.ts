@@ -59,7 +59,12 @@ async function request<T>(path: string, opts: Opts = {}, retry = true): Promise<
     headers.set('Content-Type', 'application/json')
     body = JSON.stringify(opts.body)
   }
-  const res = await fetch(`/api${path}${buildQuery(opts.params)}`, { ...opts, headers, body, credentials: 'same-origin' })
+  let res: Response
+  try {
+    res = await fetch(`/api${path}${buildQuery(opts.params)}`, { ...opts, headers, body, credentials: 'same-origin' })
+  } catch {
+    throw new ApiError(0, NETWORK_MESSAGE)
+  }
   if (res.status === 401 && retry && !path.startsWith('/auth/login') && !path.startsWith('/auth/refresh')) {
     const t = await refreshAccessToken()
     if (t) return request<T>(path, opts, false)
@@ -107,8 +112,45 @@ export async function downloadFile(path: string, params?: Record<string, unknown
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+const NETWORK_MESSAGE = "We couldn't reach the EarthScape server. Check your connection and try again."
+const GENERIC = 'Something went wrong. Please try again in a moment.'
+const BY_STATUS: Record<number, string> = {
+  0: NETWORK_MESSAGE,
+  401: 'Your session has ended. Please sign in again.',
+  403: "You don't have permission to do that.",
+  404: "We couldn't find what you were looking for. It may have been removed.",
+  408: 'The request took too long. Please try again.',
+  413: 'That file is too large to upload.',
+  429: 'Too many attempts. Please wait a minute and try again.',
+}
+// Anything that looks like code, a stack trace or an internal identifier is never shown to users.
+const TECHNICAL = /traceback|exception|error:|errno|stack|\bat \w+ \(|undefined|null|nan\b|object object|pydantic|mongo|bson|hdfs:\/\/|webhdfs|sql|syntax|\.py\b|\.tsx?\b|line \d+|[{}<>]|0x[0-9a-f]+|failed to fetch|networkerror|typeerror|referenceerror/i
+
+/** A message that is safe and helpful to show to users. Server messages written for people (e.g. "Email already
+ *  registered") pass through; status codes, validation internals and technical text become plain language. */
 export function errorMessage(e: unknown): string {
-  if (e instanceof ApiError) return e.message
-  if (e instanceof Error) return e.message
-  return 'Something went wrong'
+  if (e instanceof ApiError) {
+    if (e.status >= 500) return GENERIC
+    if (e.errors?.length) {
+      const items = e.errors.slice(0, 3).map((x) => `${humanField(x.field)}: ${clean(x.message) ?? 'invalid value'}`)
+      return `Please check ${items.join('; ')}.`
+    }
+    const m = clean(e.message)
+    if (m && !/^request failed/i.test(m)) return m
+    return BY_STATUS[e.status] ?? (e.status === 422 || e.status === 400 ? 'Some of the information entered is not valid. Please check the form.' : GENERIC)
+  }
+  if (e instanceof TypeError) return NETWORK_MESSAGE
+  return GENERIC
+}
+
+function clean(msg?: string): string | null {
+  if (!msg) return null
+  const m = msg.trim()
+  if (!m || m.length > 220 || TECHNICAL.test(m)) return null
+  return m.charAt(0).toUpperCase() + m.slice(1)
+}
+
+function humanField(f: string) {
+  const last = f.split('.').pop() || f
+  return last.replace(/_/g, ' ')
 }

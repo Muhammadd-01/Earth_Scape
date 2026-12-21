@@ -1,3 +1,4 @@
+import { Select } from '../ui/Select'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ResponsiveContainer, Tooltip } from 'recharts'
 import { useQuery } from '@tanstack/react-query'
@@ -47,9 +48,9 @@ export function useStations() {
 export function StationSelect({ value, onChange, allowAll = true, className, id }: { value: string; onChange: (v: string) => void; allowAll?: boolean; className?: string; id?: string }) {
   const stations = useStations()
   return (
-    <select id={id} aria-label="Station" value={value} onChange={(e) => onChange(e.target.value)} className={`input h-9 w-auto min-w-[200px] ${className ?? ''}`}>
+    <Select id={id} aria-label="Station" value={value} onChange={(e) => onChange(e.target.value)} className={`h-9 w-auto min-w-[220px] ${className ?? ''}`}>
       {allowAll && <option value="">All stations</option>}
       {(stations.data ?? []).filter((s) => !s.simulated).map((s) => <option key={s.station_id} value={s.station_id}>{s.station_name} · {s.country}</option>)}
-    </select>
+    </Select>
   )
 }

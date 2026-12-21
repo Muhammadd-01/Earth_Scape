@@ -1,0 +1,48 @@
+# Output of: Rscript notebooks/climate_analysis.R  (R 4.6.2, run 2026-12-21 on the development machine)
+# Annual means and wet-day counts cross-checked against pandas: identical.
+
+Rows per station:
+
+          Heathrow Jomo Kenyatta Intl 
+              1826               1799 
+         station_name year   tavg_c
+1            Heathrow 2015 11.89726
+2  Jomo Kenyatta Intl 2015 20.19123
+3            Heathrow 2016 11.61066
+4  Jomo Kenyatta Intl 2016 19.75874
+5            Heathrow 2017 11.96822
+6  Jomo Kenyatta Intl 2017 20.17521
+7            Heathrow 2018 12.16329
+8  Jomo Kenyatta Intl 2018 19.45193
+9            Heathrow 2019 11.93123
+10 Jomo Kenyatta Intl 2019 20.26064
+
+Jomo Kenyatta Intl: harmonic model R^2 = 0.425, residual SD = 1.26 degC
+           date tavg_c
+802  2017-03-12   16.1
+813  2017-03-24   25.4
+1004 2017-10-02   23.2
+1005 2017-10-03   14.6
+
+Heathrow: harmonic model R^2 = 0.739, residual SD = 2.81 degC
+           date tavg_c
+1981 2015-07-01   27.9
+2953 2018-02-27   -2.3
+2954 2018-02-28   -4.1
+2955 2018-03-01   -2.6
+2972 2018-03-18   -0.6
+3004 2018-04-19   20.0
+3466 2019-07-25   28.6
+         station_name year wet
+1            Heathrow 2015 115
+2  Jomo Kenyatta Intl 2015  58
+3            Heathrow 2016 107
+4  Jomo Kenyatta Intl 2016  55
+5            Heathrow 2017 101
+6  Jomo Kenyatta Intl 2017  42
+7            Heathrow 2018 100
+8  Jomo Kenyatta Intl 2018  78
+9            Heathrow 2019 126
+10 Jomo Kenyatta Intl 2019  54
+
+World CO2: 14693 Mt (1970) -> 38995 Mt (2025)

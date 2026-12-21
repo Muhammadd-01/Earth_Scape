@@ -1,0 +1,32 @@
+# Secrets
+.env
+!.env.example
+infra/docker/.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Runtime data (staging, local storage, backups, outbox, logs)
+backend/var/
+
+# Large downloaded datasets (re-create with scripts/fetch_climate_data.py)
+data/raw/
+
+# Local tooling
+.claude/
+*.log
+
+# Release archives
+release/
+
+# Locally generated TLS key and certificate for the Apache gateway
+infra/apache/certs/
+infra/apache/logs/

@@ -1,0 +1,12 @@
+station_id,name,latitude,longitude,elevation_m,country,region
+ASN00066062,Sydney (Observatory Hill),-33.8607,151.205,39.0,Australia,Oceania
+BR00E3-0520,Sao Paulo (Aeroport,-23.617,-46.65,802.0,Brazil,South America
+CHM00054511,Beijing,39.933,116.283,55.0,China,Asia
+GM000003342,Potsdam,52.3833,13.0639,81.0,Germany,Europe
+IN022021900,New Delhi/Safdarjun,28.583,77.2,216.0,India,Asia
+JA000047662,Tokyo,35.683,139.767,36.0,Japan,Asia
+KE000063740,Jomo Kenyatta Intl,-1.317,36.917,1624.0,Kenya,Africa
+RSM00027612,Moscow,55.8331,37.6167,156.0,Russia,Europe
+UKM00003772,Heathrow,51.478,-0.461,25.3,United Kingdom,Europe
+USW00023174,Los Angeles Intl Ap,33.9381,-118.3867,29.6,United States,North America
+USW00094728,Ny City Cntrl Park,40.7789,-73.9692,42.7,United States,North America

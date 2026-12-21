@@ -1,0 +1,98 @@
+# EarthScape Climate Agency — Docker Compose TEMPLATE.
+#
+# Status: written for hosts with Docker; NOT executed in the development environment (Docker is not
+# installed there — the verified setup is Windows + WSL, see docs/INSTALLATION_GUIDE.md). Validate with
+#   docker compose -f infra/docker/docker-compose.yml --profile full config
+# before first use.
+#
+# Profiles (sized for a 16 GB RAM machine):
+#   (none) / lightweight : mongodb + backend + frontend.  Backend uses STORAGE_BACKEND=local and
+#                          MAPREDUCE_ENGINE=local; the UI labels this "Local runner · not distributed".  ~1.5 GB
+#   full                 : adds a single-node Hadoop (HDFS + YARN) and Kafka (KRaft).                    ~6 GB
+#
+#   docker compose -f infra/docker/docker-compose.yml up -d                  # lightweight
+#   docker compose -f infra/docker/docker-compose.yml --profile full up -d   # full
+#   docker compose -f infra/docker/docker-compose.yml down                   # stop (volumes kept)
+
+name: earthscape
+
+x-backend-env: &backend-env
+  MONGO_URI: mongodb://mongodb:27017
+  MONGO_DB: earthscape
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in infra/docker/.env (min 32 chars)}
+  BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
+  CORS_ORIGINS: '["http://localhost:8080"]'
+  FRONTEND_URL: http://localhost:8080
+
+services:
+  mongodb:
+    image: mongo:8.0
+    restart: unless-stopped
+    command: ["--wiredTigerCacheSizeGB", "0.5"]
+    volumes: [mongo-data:/data/db]
+    ports: ["127.0.0.1:27017:27017"]
+    deploy: { resources: { limits: { memory: 1g, cpus: "1.0" } } }
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      retries: 6
+
+  backend:
+    build: { context: ../.., dockerfile: infra/docker/backend.Dockerfile }
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      MAPREDUCE_ENGINE: ${MAPREDUCE_ENGINE:-local}
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-false}
+      HDFS_URL: http://hadoop:9870
+      YARN_URL: http://hadoop:8088
+      KAFKA_BOOTSTRAP: kafka:9092
+      HADOOP_SHELL_PREFIX: ""
+      PATH_TRANSLATION: none
+    volumes: [backend-var:/app/backend/var]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: { mongodb: { condition: service_healthy } }
+    deploy: { resources: { limits: { memory: 2g, cpus: "2.0" } } }
+
+  frontend:
+    build: { context: ../.., dockerfile: infra/docker/frontend.Dockerfile }
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:80"]
+    depends_on: [backend]
+    deploy: { resources: { limits: { memory: 128m } } }
+
+  # ---- full profile ------------------------------------------------------------------------------
+  hadoop:
+    profiles: [full]
+    image: apache/hadoop:3.4.1
+    hostname: hadoop
+    command: ["bash", "-c", "hdfs namenode -format -nonInteractive || true; hdfs --daemon start namenode; hdfs --daemon start datanode; yarn --daemon start resourcemanager; yarn nodemanager"]
+    environment:
+      HADOOP_HEAPSIZE_MAX: 768m
+    volumes:
+      - ../hadoop/etc:/opt/hadoop/etc/hadoop-site:ro
+      - hdfs-data:/tmp/hadoop
+    ports: ["127.0.0.1:9870:9870", "127.0.0.1:8088:8088"]
+    deploy: { resources: { limits: { memory: 4g, cpus: "3.0" } } }
+
+  kafka:
+    profiles: [full]
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_HEAP_OPTS: "-Xmx512m -Xms256m"
+    ports: ["127.0.0.1:9092:9092"]
+    deploy: { resources: { limits: { memory: 1g, cpus: "1.0" } } }
+
+volumes:
+  mongo-data:
+  backend-var:
+  hdfs-data:

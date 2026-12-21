@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- EarthScape single-node (pseudo-distributed) HDFS configuration -->
+<configuration>
+  <property><name>fs.defaultFS</name><value>hdfs://localhost:9000</value></property>
+  <property><name>hadoop.tmp.dir</name><value>${user.home}/earthscape-infra/data/hadoop-tmp</value></property>
+  <!-- WebHDFS calls from the FastAPI backend authenticate as this simple-auth user -->
+  <property><name>hadoop.http.staticuser.user</name><value>earthscape</value></property>
+  <property><name>hadoop.proxyuser.earthscape.hosts</name><value>*</value></property>
+  <property><name>hadoop.proxyuser.earthscape.groups</name><value>*</value></property>
+</configuration>
